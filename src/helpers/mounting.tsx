@@ -104,16 +104,10 @@ const renderButton = (container: Element, anchor: ButtonAnchor): Root => {
   return root
 }
 
-type InlineMount = {
-  element: Element
-  host: HTMLElement
-  root: Root
-  cleanup?: () => void
-}
+type InlineMount = { element: Element; host: HTMLElement; root: Root }
 
 const mountInline = (element: Element): InlineMount => {
   const { host, shadowContainer } = createShadowHost()
-  let cleanup: (() => void) | undefined
 
   const container = document.createElement('div')
   container.className = 'ytwl-csui-container'
@@ -131,32 +125,8 @@ const mountInline = (element: Element): InlineMount => {
     const mountTarget = thumbnail ?? element
     mountTarget.insertBefore(host, mountTarget.firstChild)
   } else if (elementIsInNotification(element)) {
-    // Mount inside YouTube's #menu column (next to the thumbnail) as a vertical
-    // flex column so the Watch Later button sits cleanly below (or above) the
-    // three-dots button without overlapping it or covering the video preview.
-    const menu = element.querySelector<HTMLElement>('#menu')
-
-    if (menu) {
-      host.classList.add('ytwl-notification-host')
-
-      const previousDisplay = menu.style.display
-      const previousFlexDirection = menu.style.flexDirection
-      const previousAlignItems = menu.style.alignItems
-
-      menu.style.display = 'flex'
-      menu.style.flexDirection = 'column'
-      menu.style.alignItems = 'center'
-
-      cleanup = () => {
-        menu.style.display = previousDisplay
-        menu.style.flexDirection = previousFlexDirection
-        menu.style.alignItems = previousAlignItems
-      }
-
-      menu.appendChild(host)
-    } else {
-      element.insertBefore(host, element.firstChild)
-    }
+    host.classList.add('ytwl-notification-host')
+    element.appendChild(host)
   } else {
     element.insertBefore(host, element.firstChild)
   }
@@ -168,7 +138,6 @@ const mountInline = (element: Element): InlineMount => {
       element: element as HTMLElement,
       type: 'inline',
     }),
-    cleanup,
   }
 }
 
@@ -304,7 +273,6 @@ export const startMounting = () => {
 
         mount.root.unmount()
         mount.host.remove()
-        mount.cleanup?.()
         inlineMounts.delete(element)
       })
 
@@ -339,7 +307,6 @@ export const startMounting = () => {
     inlineMounts.forEach((mount) => {
       mount.root.unmount()
       mount.host.remove()
-      mount.cleanup?.()
     })
     inlineMounts.clear()
   }

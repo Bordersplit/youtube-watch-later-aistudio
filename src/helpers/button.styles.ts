@@ -14,9 +14,23 @@ yt-thumbnail-view-model:has(> #ytwl-shadow-container) {
 }
 
 :host(.ytwl-notification-host) {
-    display: flex !important;
+    position: absolute !important;
+    top: 48px !important;
+    right: 8px !important;
+    bottom: 8px !important;
+    width: 40px !important;
+    pointer-events: none !important;
+    z-index: 10 !important;
+}
+
+:host(.ytwl-notification-host) #ytwl-shadow-container,
+:host(.ytwl-notification-host) #ytwl-shadow-container .ytwl-csui-container {
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
+    width: 100%;
+    height: 100%;
+    pointer-events: none !important;
 }
 
 .watch-later-btn {
@@ -161,30 +175,29 @@ yt-thumbnail-view-model:has(> #ytwl-shadow-container) {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     box-sizing: border-box;
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+    border-radius: 50%;
     left: unset;
     right: unset;
     top: unset;
     bottom: unset;
+    pointer-events: auto;
 }
 
-:host(:not(.ytwl-notification-host)) .watch-later-btn.in-notification {
-    position: absolute;
-    right: 10px;
+.watch-later-btn.in-notification.top-left,
+.watch-later-btn.in-notification.top-right {
+    margin-top: 0;
+    margin-bottom: auto;
 }
 
-:host(:not(.ytwl-notification-host)) .watch-later-btn.in-notification.top-left,
-:host(:not(.ytwl-notification-host)) .watch-later-btn.in-notification.top-right {
-    top: 8px;
-    bottom: unset;
-}
-
-:host(:not(.ytwl-notification-host)) .watch-later-btn.in-notification.bottom-left,
-:host(:not(.ytwl-notification-host)) .watch-later-btn.in-notification.bottom-right {
-    top: unset;
-    bottom: 8px;
+.watch-later-btn.in-notification.bottom-left,
+.watch-later-btn.in-notification.bottom-right {
+    margin-top: auto;
+    margin-bottom: 0;
 }
 
 .watch-later-btn.in-player-suggested {

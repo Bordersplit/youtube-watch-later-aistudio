@@ -65,46 +65,15 @@ describe('startMounting', () => {
     expect(host?.isConnected).toBe(false)
   })
 
-  it('mounts notification host inside #menu as a flex column and restores styles on unmount', async () => {
+  it('marks notification host with ytwl-notification-host class on ytd-notification-renderer', async () => {
     const notification = addNotification('abc')
-    const menu = document.createElement('div')
-    menu.id = 'menu'
-    const menuRenderer = document.createElement('ytd-menu-renderer')
-    menu.appendChild(menuRenderer)
-    notification.appendChild(menu)
-
     stopMounting = startMounting()
     await vi.advanceTimersByTimeAsync(MOUNT_INTERVAL_MS * 2)
 
-    const host = menu.querySelector(':scope > ytwl-button-host')
+    const host = notification.querySelector(':scope > ytwl-button-host')
     expect(host).not.toBeNull()
     expect(host?.classList.contains('ytwl-notification-host')).toBe(true)
-    expect(menu.lastElementChild).toBe(host)
-    expect(menu.style.display).toBe('flex')
-    expect(menu.style.flexDirection).toBe('column')
-    expect(menu.style.alignItems).toBe('center')
-
-    stopMounting()
-    stopMounting = null
-    expect(menu.style.display).toBe('')
-    expect(menu.style.flexDirection).toBe('')
-    expect(menu.style.alignItems).toBe('')
-  })
-
-  it('restores existing inline styles on #menu when unmounting', async () => {
-    const notification = addNotification('abc')
-    const menu = document.createElement('div')
-    menu.id = 'menu'
-    menu.style.display = 'block'
-    notification.appendChild(menu)
-
-    stopMounting = startMounting()
-    await vi.advanceTimersByTimeAsync(MOUNT_INTERVAL_MS * 2)
-
-    expect(menu.style.display).toBe('flex')
-    stopMounting()
-    stopMounting = null
-    expect(menu.style.display).toBe('block')
+    expect(notification.lastElementChild).toBe(host)
   })
 })
 
