@@ -1,0 +1,140 @@
+html,
+body {
+  width: 300px;
+  height: 600px;
+  overflow-y: auto;
+}
+
+.button.small {
+  font-size: 9px;
+}
+
+.button:not(:disabled):hover .default {
+  display: none !important;
+}
+
+.button:not(:disabled):hover .hover {
+  display: inline-block !important;
+}
+
+.button.w-half {
+  width: 50%;
+}
+
+.content {
+  padding: 0 10px;
+}
+
+.content {
+  border-top: none;
+  margin-top: 0;
+}
+
+.content ~ .content {
+  border-top: 3px solid #3d3d3d;
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+
+.content .title {
+  margin-bottom: 5px;
+}
+
+.content .title.spacing {
+  margin-top: 10px;
+}
+
+.content .instruction {
+  color: #ccc;
+  font-style: italic;
+  margin-top: 0;
+}
+
+.content .instruction.spacing {
+  margin-top: 5px;
+}
+
+.content .setting:not(:first-child) {
+  margin-top: 10px;
+}
+
+.content .setting .status {
+  font-weight: bold;
+}
+
+.content .setting .default {
+  display: inline-block;
+}
+
+.content .setting .hover {
+  display: none;
+}
+
+.position-picker {
+  position: relative;
+  width: 60px;
+  height: 40px;
+  margin: 6px 0;
+  background-color: #3d3d3d;
+  border: 1px solid #4d4d4d;
+  border-radius: 4px;
+}
+
+.position-picker-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background-color: transparent;
+  cursor: pointer;
+  transition: all var(--animation-speed);
+}
+
+.position-picker-dot:hover {
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+.position-picker-dot.active {
+  background-color: #fff;
+}
+
+.dropdown {
+  position: relative;
+}
+
+.dropdown-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 190px;
+  margin: 2px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #6d6d6d #3d3d3d;
+  background-color: #3d3d3d;
+  border: 1px solid #4d4d4d;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.dropdown-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+  cursor: pointer;
+  transition: background-color var(--animation-speed);
+}
+
+.dropdown-option.focused {
+  background-color: #4d4d4d;
+}
+
+.dropdown-option.selected {
+  font-weight: bold;
+}

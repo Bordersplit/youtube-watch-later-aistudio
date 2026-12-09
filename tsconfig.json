@@ -1,0 +1,17 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "exclude": [
+    "node_modules",
+    ".output"
+  ],
+  "compilerOptions": {
+    "jsx": "react",
+    "strict": false,
+    "noUncheckedIndexedAccess": false,
+    "verbatimModuleSyntax": false,
+    "types": [
+      "node",
+      "chrome"
+    ]
+  }
+}
