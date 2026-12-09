@@ -77,6 +77,6 @@ export const buttonPositionDefault: Record<string, string> = {
   [ButtonPositionContext.Playlist]: ButtonPosition.TopLeft,
   [ButtonPositionContext.EndscreenModern]: ButtonPosition.TopLeft,
   [ButtonPositionContext.Sidebar]: ButtonPosition.TopLeft,
-  [ButtonPositionContext.Notification]: ButtonPosition.TopRight,
+  [ButtonPositionContext.Notification]: ButtonPosition.BottomRight,
   [ButtonPositionContext.Endscreen]: ButtonPosition.TopLeft,
 }

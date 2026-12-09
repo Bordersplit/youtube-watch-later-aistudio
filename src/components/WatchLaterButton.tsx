@@ -223,6 +223,21 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
 
   useOverlayAlignmentGuard(isOverlay, element, buttonRef)
 
+  useEffect(() => {
+    if (!isInNotification) return
+    const rootNode = buttonRef.current?.getRootNode()
+    const host =
+      rootNode instanceof ShadowRoot ? (rootNode.host as HTMLElement) : null
+    if (!host || !host.classList.contains('ytwl-notification-host')) return
+
+    const isTop =
+      buttonConfig.position === ButtonPosition.TopLeft ||
+      buttonConfig.position === ButtonPosition.TopRight
+
+    host.style.order = isTop ? '-1' : '1'
+    host.style.marginTop = isTop ? '' : 'auto'
+  }, [isInNotification, buttonConfig.position, shouldShow])
+
   const labels = useButtonLabels()
 
   const label = labels

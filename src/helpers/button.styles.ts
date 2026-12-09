@@ -14,10 +14,9 @@ yt-thumbnail-view-model:has(> #ytwl-shadow-container) {
 }
 
 :host(.ytwl-notification-host) {
-    position: absolute !important;
-    inset: 0 !important;
-    pointer-events: none !important;
-    z-index: 10 !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
 }
 
 .watch-later-btn {
@@ -158,40 +157,34 @@ yt-thumbnail-view-model:has(> #ytwl-shadow-container) {
 }
 
 .watch-later-btn.in-notification {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    width: 28px;
-    height: 28px;
-    padding: 4px;
+    width: 34px;
+    height: 34px;
     left: unset;
-    right: 4px;
-    background-color: rgba(15, 15, 15, 0.78);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
-    pointer-events: auto;
-}
-
-:host(:not(.ytwl-notification-host)) .watch-later-btn.in-notification {
-    right: 48px;
-}
-
-.watch-later-btn.in-notification.top-left,
-.watch-later-btn.in-notification.top-right {
-    top: 4px;
+    right: unset;
+    top: unset;
     bottom: unset;
 }
 
-.watch-later-btn.in-notification.bottom-left,
-.watch-later-btn.in-notification.bottom-right {
-    top: unset;
-    bottom: 4px;
+:host(:not(.ytwl-notification-host)) .watch-later-btn.in-notification {
+    position: absolute;
+    right: 10px;
 }
 
-.watch-later-btn.in-notification.top-left,
-.watch-later-btn.in-notification.bottom-left {
-    left: 4px;
-    right: unset;
+:host(:not(.ytwl-notification-host)) .watch-later-btn.in-notification.top-left,
+:host(:not(.ytwl-notification-host)) .watch-later-btn.in-notification.top-right {
+    top: 8px;
+    bottom: unset;
+}
+
+:host(:not(.ytwl-notification-host)) .watch-later-btn.in-notification.bottom-left,
+:host(:not(.ytwl-notification-host)) .watch-later-btn.in-notification.bottom-right {
+    top: unset;
+    bottom: 8px;
 }
 
 .watch-later-btn.in-player-suggested {
@@ -234,18 +227,17 @@ yt-thumbnail-view-model:has(> #ytwl-shadow-container) {
     height: 36px;
 }
 
+.watch-later-btn.light.in-notification,
 .watch-later-btn.light.in-player-suggested {
     color: #030303;
 }
 
-.watch-later-btn.in-notification:not(.loading):not(.success):not(.error):hover {
-    background-color: #4c4c4c;
-}
-
+.watch-later-btn.dark.in-notification:not(.loading):not(.success):not(.error):hover,
 .watch-later-btn.dark.in-player-suggested:not(.loading):not(.success):not(.error):hover {
     background-color: rgba(255,255,255,0.2);
 }
 
+.watch-later-btn.light.in-notification:not(.loading):not(.success):not(.error):hover,
 .watch-later-btn.light.in-player-suggested:not(.loading):not(.success):not(.error):hover {
     background-color: rgba(0,0,0,0.1);
 }

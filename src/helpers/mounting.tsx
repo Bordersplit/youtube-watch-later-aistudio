@@ -131,34 +131,29 @@ const mountInline = (element: Element): InlineMount => {
     const mountTarget = thumbnail ?? element
     mountTarget.insertBefore(host, mountTarget.firstChild)
   } else if (elementIsInNotification(element)) {
-    // Mount inside the notification's thumbnail wrapper so the button sits
-    // over the video preview instead of colliding with YouTube's three-dots
-    // menu at the far right edge of the notification row.
-    const thumbnail = element.querySelector<HTMLElement>(
-      '.thumbnail-container, ytd-thumbnail, yt-thumbnail-view-model',
-    )
+    // Mount inside YouTube's #menu column (next to the thumbnail) as a vertical
+    // flex column so the Watch Later button sits cleanly below (or above) the
+    // three-dots button without overlapping it or covering the video preview.
+    const menu = element.querySelector<HTMLElement>('#menu')
 
-    if (thumbnail) {
+    if (menu) {
       host.classList.add('ytwl-notification-host')
 
-      const computedPosition = getComputedStyle(thumbnail).position
-      if (!computedPosition || computedPosition === 'static') {
-        const previousPosition = thumbnail.style.position
-        thumbnail.style.position = 'relative'
-        cleanup = () => {
-          thumbnail.style.position = previousPosition
-        }
+      const previousDisplay = menu.style.display
+      const previousFlexDirection = menu.style.flexDirection
+      const previousAlignItems = menu.style.alignItems
+
+      menu.style.display = 'flex'
+      menu.style.flexDirection = 'column'
+      menu.style.alignItems = 'center'
+
+      cleanup = () => {
+        menu.style.display = previousDisplay
+        menu.style.flexDirection = previousFlexDirection
+        menu.style.alignItems = previousAlignItems
       }
 
-      // The thumbnail container lives inside YouTube's notification <a> link;
-      // stop clicks on the button host from bubbling to the link (e.g. while
-      // the button is disabled in loading/success/error states).
-      host.addEventListener('click', (event) => {
-        event.preventDefault()
-        event.stopPropagation()
-      })
-
-      thumbnail.insertBefore(host, thumbnail.firstChild)
+      menu.appendChild(host)
     } else {
       element.insertBefore(host, element.firstChild)
     }

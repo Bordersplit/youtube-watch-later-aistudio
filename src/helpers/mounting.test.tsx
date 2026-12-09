@@ -65,52 +65,46 @@ describe('startMounting', () => {
     expect(host?.isConnected).toBe(false)
   })
 
-  it('mounts notification host inside .thumbnail-container and sets position: relative', async () => {
+  it('mounts notification host inside #menu as a flex column and restores styles on unmount', async () => {
     const notification = addNotification('abc')
-    const link = notification.querySelector('a')!
-    const thumbnail = document.createElement('div')
-    thumbnail.className = 'thumbnail-container'
-    link.appendChild(thumbnail)
+    const menu = document.createElement('div')
+    menu.id = 'menu'
+    const menuRenderer = document.createElement('ytd-menu-renderer')
+    menu.appendChild(menuRenderer)
+    notification.appendChild(menu)
 
     stopMounting = startMounting()
     await vi.advanceTimersByTimeAsync(MOUNT_INTERVAL_MS * 2)
 
-    const host = thumbnail.querySelector(':scope > ytwl-button-host')
+    const host = menu.querySelector(':scope > ytwl-button-host')
     expect(host).not.toBeNull()
     expect(host?.classList.contains('ytwl-notification-host')).toBe(true)
-    expect(thumbnail.style.position).toBe('relative')
-
-    const linkClick = vi.fn()
-    link.addEventListener('click', linkClick)
-    const clickEvent = new MouseEvent('click', {
-      bubbles: true,
-      cancelable: true,
-    })
-    host!.dispatchEvent(clickEvent)
-
-    expect(clickEvent.defaultPrevented).toBe(true)
-    expect(linkClick).not.toHaveBeenCalled()
+    expect(menu.lastElementChild).toBe(host)
+    expect(menu.style.display).toBe('flex')
+    expect(menu.style.flexDirection).toBe('column')
+    expect(menu.style.alignItems).toBe('center')
 
     stopMounting()
     stopMounting = null
-    expect(thumbnail.style.position).toBe('')
+    expect(menu.style.display).toBe('')
+    expect(menu.style.flexDirection).toBe('')
+    expect(menu.style.alignItems).toBe('')
   })
 
-  it('preserves non-static positioning on notification .thumbnail-container', async () => {
+  it('restores existing inline styles on #menu when unmounting', async () => {
     const notification = addNotification('abc')
-    const link = notification.querySelector('a')!
-    const thumbnail = document.createElement('div')
-    thumbnail.className = 'thumbnail-container'
-    thumbnail.style.position = 'absolute'
-    link.appendChild(thumbnail)
+    const menu = document.createElement('div')
+    menu.id = 'menu'
+    menu.style.display = 'block'
+    notification.appendChild(menu)
 
     stopMounting = startMounting()
     await vi.advanceTimersByTimeAsync(MOUNT_INTERVAL_MS * 2)
 
-    expect(thumbnail.style.position).toBe('absolute')
+    expect(menu.style.display).toBe('flex')
     stopMounting()
     stopMounting = null
-    expect(thumbnail.style.position).toBe('absolute')
+    expect(menu.style.display).toBe('block')
   })
 })
 
