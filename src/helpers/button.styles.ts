@@ -286,15 +286,28 @@ yt-thumbnail-view-model:has(> #ytwl-shadow-container) {
     animation: blink 1s ease-in-out infinite;
 }
 
+.watch-later-btn .icon-remove,
+.trigger-overlay-icon .icon-remove {
+    display: none;
+}
+
 .watch-later-btn.success {
     background-color: #4ade80 !important;
     color: #0f0f0f;
     cursor: pointer;
 }
 
-.watch-later-btn.success:hover {
+.watch-later-btn.success.can-remove:hover {
     background-color: #f87171 !important;
     color: #0f0f0f;
+}
+
+.watch-later-btn.success.can-remove:hover .icon-check {
+    display: none;
+}
+
+.watch-later-btn.success.can-remove:hover .icon-remove {
+    display: inherit;
 }
 
 .watch-later-btn.error {

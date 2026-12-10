@@ -127,6 +127,8 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
   })
   const [configLoaded, setConfigLoaded] = useState<boolean>(false)
   const [isHovered, setIsHovered] = useState(false)
+  const [isButtonHovered, setIsButtonHovered] = useState(false)
+  const [suppressRemoveHover, setSuppressRemoveHover] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
 
   const isInThumbnail = elementIsInThumbnail(element)
@@ -211,6 +213,9 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
     }
     if (status === ButtonStatus.Success) {
       classes.push('success')
+      if (!suppressRemoveHover) {
+        classes.push('can-remove')
+      }
     }
     if (status === ButtonStatus.Error) {
       classes.push('error')
@@ -219,6 +224,7 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
     return classes.join(' ')
   }, [
     status,
+    suppressRemoveHover,
     ytData?.clientTheme,
     buttonConfig,
     usesThumbnailButtonStyle,
@@ -238,6 +244,7 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
     if (isOnVideoDetail) return true // Always show on video detail page
     if (buttonConfig.visibility === ButtonVisibility.Always) return true
     if (isHovered) return true
+    if (isButtonHovered) return true
     if (isPreviewHoveredForElement) return true
     return false
   }, [
@@ -245,6 +252,7 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
     status,
     buttonConfig,
     isHovered,
+    isButtonHovered,
     isPreviewHoveredForElement,
     isOnVideoDetail,
   ])
@@ -256,7 +264,9 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
   const label = labels
     ? {
         [ButtonStatus.Loading]: labels.adding,
-        [ButtonStatus.Success]: labels.remove || labels.added,
+        [ButtonStatus.Success]: suppressRemoveHover
+          ? labels.added
+          : labels.remove || labels.added,
         [ButtonStatus.Error]: labels.error,
       }[status] || labels.add
     : undefined
@@ -300,10 +310,20 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
 
     // The status follows from the store (see the sync effect below).
     if (status === ButtonStatus.Default) {
+      setSuppressRemoveHover(true)
       addVideoToWatchLater(element, videoId)
-    } else if (status === ButtonStatus.Success) {
+    } else if (status === ButtonStatus.Success && !suppressRemoveHover) {
       removeVideoFromWatchLater(videoId)
     }
+  }
+
+  const onButtonMouseEnter = () => {
+    setIsButtonHovered(true)
+  }
+
+  const onButtonMouseLeave = () => {
+    setIsButtonHovered(false)
+    setSuppressRemoveHover(false)
   }
 
   const onElementMouseEnter = () => {
@@ -394,8 +414,19 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
         setStatus(ButtonStatus.Error)
       } else if (isAdded) {
         setStatus(ButtonStatus.Success)
+        let currentlyHovered: boolean
+        try {
+          currentlyHovered = buttonRef.current?.matches(':hover') ?? false
+        } catch {
+          currentlyHovered = false
+        }
+        if (!currentlyHovered) {
+          setSuppressRemoveHover(false)
+          setIsButtonHovered(false)
+        }
       } else {
         setStatus(ButtonStatus.Default)
+        setSuppressRemoveHover(false)
       }
     } else {
       setStatus(ButtonStatus.Hidden)
@@ -448,6 +479,8 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
         status !== ButtonStatus.Default && status !== ButtonStatus.Success
       }
       onClick={handleButtonClick}
+      onMouseEnter={onButtonMouseEnter}
+      onMouseLeave={onButtonMouseLeave}
       style={buttonStyle}>
       <WatchLaterIcon status={status} />
     </button>

@@ -145,6 +145,58 @@ describe('WatchLaterButton', () => {
     expect(addVideoToWatchLater).not.toHaveBeenCalled()
   })
 
+  it('stays green after adding until the cursor leaves the button, then enables can-remove with cross icon', async () => {
+    const card = createVideoCard('rehover123')
+
+    const { container } = render(
+      <WatchLaterButton anchor={{ element: card, type: 'overlay' }} />,
+    )
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    const button = container.querySelector(
+      'button.watch-later-btn',
+    ) as HTMLButtonElement
+    expect(button).not.toBeNull()
+
+    // Simulate pointer staying over the button during and right after clicking Add
+    button.matches = ((selector: string) =>
+      selector === ':hover') as unknown as Element['matches']
+
+    fireEvent.mouseEnter(button)
+    fireEvent.click(button)
+    expect(addVideoToWatchLater).toHaveBeenCalledWith(card, 'rehover123')
+
+    act(() => {
+      useWatchLaterStore.setState({
+        addedVideoIds: new Set(['rehover123']),
+      })
+    })
+
+    // While cursor has not left the button yet, it stays green (no .can-remove)
+    expect(button).toHaveClass('success')
+    expect(button).not.toHaveClass('can-remove')
+    expect(button).toHaveAttribute('aria-label', 'Added to Watch Later!')
+    expect(button.querySelector('.icon-check')).not.toBeNull()
+    expect(button.querySelector('.icon-remove')).not.toBeNull()
+
+    // Accidental click before moving the mouse off does not remove the video
+    fireEvent.click(button)
+    expect(removeVideoFromWatchLater).not.toHaveBeenCalled()
+
+    // Once the user moves the mouse off the button, .can-remove is armed
+    fireEvent.mouseLeave(button)
+    expect(button).toHaveClass('can-remove')
+    expect(button).toHaveAttribute('aria-label', 'Remove from Watch Later')
+
+    // Hovering and clicking again now removes the video
+    fireEvent.mouseEnter(button)
+    fireEvent.click(button)
+    expect(removeVideoFromWatchLater).toHaveBeenCalledWith('rehover123')
+  })
+
   it('recovers enabled state after NAVIGATION_RECOVERY_MS when ytwl-yt-nav-finish does not fire', async () => {
     vi.useFakeTimers()
     registerGlobalNavigationHandlers()
