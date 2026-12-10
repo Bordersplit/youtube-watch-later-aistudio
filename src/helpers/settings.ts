@@ -1,3 +1,4 @@
+import { parsePlaylistId } from '~/helpers/browser'
 import type { Settings } from '~/interfaces'
 import {
   ButtonPositionContext,
@@ -38,4 +39,7 @@ export const readSettings = async (): Promise<Settings> => ({
     (await getStored<boolean>('fullThumbnailTrigger')) ?? false,
   fullThumbnailModifier:
     (await getStored<string>('fullThumbnailModifier')) || ThumbnailModifier.Alt,
+  targetPlaylistId: parsePlaylistId(
+    await getStored<string>('targetPlaylistId'),
+  ),
 })

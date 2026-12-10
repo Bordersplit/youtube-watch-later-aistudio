@@ -25,6 +25,7 @@ const ThumbnailTriggerOverlay = ({ anchor }: { anchor: ButtonAnchor }) => {
       state.modifierHeld,
   )
   const url = useWatchLaterStore((state) => state.url)
+  const targetPlaylistId = useWatchLaterStore((state) => state.targetPlaylistId)
   // Set by `watchThumbnailTrigger` from `mouseover`, so it holds while
   // YouTube's preview player covers the thumbnail and across remounts.
   const isHovered = useWatchLaterStore((state) => state.hoveredCard === element)
@@ -47,7 +48,7 @@ const ThumbnailTriggerOverlay = ({ anchor }: { anchor: ButtonAnchor }) => {
 
   if (!active || !videoId) return null
   if (!isHovered) return null
-  if (!elementCanAddVideo(element, url, true)) return null
+  if (!elementCanAddVideo(element, url, true, targetPlaylistId)) return null
 
   const { offsetX, offsetY, width, height } = computeThumbnailBox(element)
 

@@ -88,3 +88,24 @@ export const extractVideoId = (url: string | null): string | null => {
     return null
   }
 }
+
+export const DEFAULT_PLAYLIST_ID = 'WL'
+
+export const parsePlaylistId = (input?: string | null): string => {
+  const trimmed = (input ?? '').trim()
+  if (!trimmed) return DEFAULT_PLAYLIST_ID
+
+  try {
+    const urlObj = new URL(trimmed)
+    const listParam = urlObj.searchParams.get('list')?.trim()
+    if (listParam) return listParam
+  } catch {
+    const listMatch = trimmed.match(/[?&]list=([^&#\s]+)/)
+    if (listMatch && listMatch[1]) {
+      return decodeURIComponent(listMatch[1]).trim() || DEFAULT_PLAYLIST_ID
+    }
+  }
+
+  const rawId = trimmed.split(/[?&#\s]/)[0]?.trim()
+  return rawId || DEFAULT_PLAYLIST_ID
+}

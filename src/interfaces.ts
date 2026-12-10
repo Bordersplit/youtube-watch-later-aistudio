@@ -2,6 +2,7 @@ export interface ButtonLabels {
   add: string
   adding: string
   added: string
+  remove?: string
   error: string
 }
 
@@ -27,6 +28,7 @@ export interface Settings {
   markNotificationsAsRead: boolean
   fullThumbnailTrigger: boolean
   fullThumbnailModifier: string
+  targetPlaylistId: string
 }
 
 export interface ButtonConfig {

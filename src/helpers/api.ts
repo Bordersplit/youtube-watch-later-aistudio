@@ -60,6 +60,8 @@ export const getHostname = () => {
   return hostname.includes('youtube.com') ? hostname : 'www.youtube.com'
 }
 
+export const API_TIMEOUT_MS = 15000
+
 const apiPost = async (
   ytData: YTData,
   path: string,
@@ -83,27 +85,36 @@ const apiPost = async (
     },
   }
 
-  return fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: authorizationHeader,
-      'Content-Type': 'application/json',
-      'X-Origin': 'https://www.youtube.com',
-      'X-Goog-Authuser': authUser,
-      // PageId seems to be only available when you've switched to a different user from the original one.
-      ...(pageId ? { 'X-Goog-PageId': pageId } : {}),
-      'X-Goog-Visitor-Id': visitorId,
-      'X-Youtube-Bootstrap-Logged-In': 'true',
-      'X-Youtube-Client-Name': '1',
-      'X-Youtube-Client-Version': clientVersion,
-    },
-    body: JSON.stringify(finalPayload),
-  })
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS)
+
+  try {
+    return await fetch(url, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        Authorization: authorizationHeader,
+        'Content-Type': 'application/json',
+        'X-Origin': 'https://www.youtube.com',
+        'X-Goog-Authuser': authUser,
+        // PageId seems to be only available when you've switched to a different user from the original one.
+        ...(pageId ? { 'X-Goog-PageId': pageId } : {}),
+        'X-Goog-Visitor-Id': visitorId,
+        'X-Youtube-Bootstrap-Logged-In': 'true',
+        'X-Youtube-Client-Name': '1',
+        'X-Youtube-Client-Version': clientVersion,
+      },
+      body: JSON.stringify(finalPayload),
+    })
+  } finally {
+    clearTimeout(timeoutId)
+  }
 }
 
 export const addToWatchLater = async (
   ytData: YTData,
   videoId: string,
+  playlistId = 'WL',
 ): Promise<void> => {
   const payload = {
     actions: [
@@ -112,7 +123,7 @@ export const addToWatchLater = async (
         addedVideoId: videoId,
       },
     ],
-    playlistId: 'WL',
+    playlistId: playlistId.trim() || 'WL',
   }
 
   try {
@@ -134,6 +145,42 @@ export const addToWatchLater = async (
   }
 
   throw new Error('Failed to add video to Watch Later')
+}
+
+export const removeFromPlaylist = async (
+  ytData: YTData,
+  videoId: string,
+  playlistId = 'WL',
+): Promise<void> => {
+  const payload = {
+    actions: [
+      {
+        action: 'ACTION_REMOVE_VIDEO_BY_VIDEO_ID',
+        removedVideoId: videoId,
+      },
+    ],
+    playlistId: playlistId.trim() || 'WL',
+  }
+
+  try {
+    const response = await apiPost(
+      ytData,
+      'browse/edit_playlist?prettyPrint=false',
+      payload,
+    )
+    const responseJson = await response.json()
+
+    if (response.ok && responseJson.status === 'STATUS_SUCCEEDED') {
+      logLine('Video removed from Watch Later', videoId)
+      return
+    }
+
+    logError('Failed to remove video from Watch Later', responseJson)
+  } catch (error) {
+    logError('Failed to remove video from Watch Later', error)
+  }
+
+  throw new Error('Failed to remove video from Watch Later')
 }
 
 export const markNotificationAsRead = async (

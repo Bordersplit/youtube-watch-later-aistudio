@@ -5,6 +5,7 @@ import {
   hasPath,
   hasSearch,
   isVideoUrl,
+  parsePlaylistId,
 } from '~/helpers/browser'
 
 describe('hasSearch', () => {
@@ -96,5 +97,38 @@ describe('extractVideoId', () => {
 
   it('falls back to string matching for malformed urls', () => {
     expect(extractVideoId('not a real url but has ?v=abc123')).toBe('abc123')
+  })
+})
+
+describe('parsePlaylistId', () => {
+  it('returns WL for empty, null, or whitespace inputs', () => {
+    expect(parsePlaylistId(undefined)).toBe('WL')
+    expect(parsePlaylistId(null)).toBe('WL')
+    expect(parsePlaylistId('')).toBe('WL')
+    expect(parsePlaylistId('   ')).toBe('WL')
+  })
+
+  it('returns raw playlist IDs trimmed', () => {
+    expect(parsePlaylistId('WL')).toBe('WL')
+    expect(parsePlaylistId('  PL1234567890_abc-DEF  ')).toBe(
+      'PL1234567890_abc-DEF',
+    )
+  })
+
+  it('extracts list parameter from YouTube playlist and watch URLs', () => {
+    expect(
+      parsePlaylistId('https://www.youtube.com/playlist?list=PL123abc'),
+    ).toBe('PL123abc')
+    expect(
+      parsePlaylistId(
+        'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL_custom-123&index=2',
+      ),
+    ).toBe('PL_custom-123')
+  })
+
+  it('extracts list parameter from non-URL strings containing list=', () => {
+    expect(parsePlaylistId('youtube.com/playlist?list=PLfallback99')).toBe(
+      'PLfallback99',
+    )
   })
 })

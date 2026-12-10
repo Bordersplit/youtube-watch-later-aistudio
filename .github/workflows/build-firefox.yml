@@ -2,6 +2,15 @@ name: Build Firefox Extension
 
 on:
   workflow_dispatch:
+    inputs:
+      sign:
+        description: 'Sign unlisted XPI via Mozilla AMO (requires AMO_JWT_ISSUER & AMO_JWT_SECRET)'
+        type: boolean
+        default: true
+      addon_id:
+        description: 'Personal Firefox Gecko add-on ID for fork signing'
+        type: string
+        default: '{29454414-3f46-41c9-a39c-b590705129ef}'
 
 jobs:
   build-firefox:
@@ -20,12 +29,70 @@ jobs:
         run: npm install
 
       - name: Build Firefox extension
+        id: build
         run: npm run build:firefox
 
-      - name: Upload Firefox extension zip
+      - name: Prepare fork build for personal AMO signing
+        env:
+          FORK_ADDON_ID: ${{ inputs.addon_id || '{29454414-3f46-41c9-a39c-b590705129ef}' }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          rm -rf build/firefox-mv2-fork build/signed
+          mkdir -p build/firefox-mv2-fork build/signed
+          unzip -q build/firefox-mv2-prod.zip -d build/firefox-mv2-fork
+
+          node -e '
+            const fs = require("fs");
+            const manifestPath = "build/firefox-mv2-fork/manifest.json";
+            const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+
+            const baseParts = String(manifest.version || "1.0.0")
+              .split(".")
+              .slice(0, 3);
+            manifest.version = [...baseParts, process.env.RUN_NUMBER].join(".");
+
+            manifest.browser_specific_settings = manifest.browser_specific_settings || {};
+            manifest.browser_specific_settings.gecko = {
+              ...(manifest.browser_specific_settings.gecko || {}),
+              id: process.env.FORK_ADDON_ID,
+              strict_min_version: "140.0",
+              data_collection_permissions: {
+                required: ["none"],
+              },
+            };
+
+            fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+            console.log("Patched fork manifest:", {
+              version: manifest.version,
+              gecko: manifest.browser_specific_settings.gecko,
+            });
+          '
+
+          (cd build/firefox-mv2-fork && zip -qr ../firefox-mv2-fork-unsigned.zip .)
+
+      - name: Sign Firefox extension (Unlisted)
+        if: ${{ inputs.sign != false }}
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -z "$WEB_EXT_API_KEY" ] || [ -z "$WEB_EXT_API_SECRET" ]; then
+            echo "::warning::AMO_JWT_ISSUER or AMO_JWT_SECRET is not set. Skipping automatic signing; use firefox-mv2-fork-unsigned.zip for manual AMO upload or configure repository secrets."
+            exit 0
+          fi
+
+          npx --yes web-ext sign \
+            --channel=unlisted \
+            --source-dir=build/firefox-mv2-fork \
+            --artifacts-dir=build/signed
+
+      - name: Upload Firefox extension artifacts
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: firefox-mv2-extension
           path: |
+            build/signed/*.xpi
+            build/firefox-mv2-fork-unsigned.zip
             build/firefox-mv2-prod.zip
             build/youtube-watch-later-*-sources.zip

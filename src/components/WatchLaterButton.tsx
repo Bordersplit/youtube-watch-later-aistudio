@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import WatchLaterIcon from '~/components/WatchLaterIcon'
-import { addVideoToWatchLater } from '~/helpers/add-video'
+import {
+  addVideoToWatchLater,
+  removeVideoFromWatchLater,
+} from '~/helpers/add-video'
 import { getVideoId } from '~/helpers/extracting'
 import {
   elementCanAddVideo,
@@ -51,12 +54,33 @@ const computeButtonConfig = (
 // the only nav listeners with it and leaving `enabled` stuck at `false`.
 // Handling navigation here instead, at module scope, means it survives every
 // individual button mounting and unmounting.
+export const NAVIGATION_RECOVERY_MS = 2500
+
+let navigationRecoveryTimer: ReturnType<typeof setTimeout> | null = null
+
+const clearNavigationRecoveryTimer = () => {
+  if (navigationRecoveryTimer !== null) {
+    clearTimeout(navigationRecoveryTimer)
+    navigationRecoveryTimer = null
+  }
+}
+
 const handleGlobalNavigateStart = () => {
+  clearNavigationRecoveryTimer()
   useWatchLaterStore.getState().setEnabled(false)
+
+  navigationRecoveryTimer = setTimeout(() => {
+    navigationRecoveryTimer = null
+    const { ytData, setUrl, setEnabled } = useWatchLaterStore.getState()
+    setUrl(window.location.href)
+    if (ytData) setEnabled(ytData.loggedIn === true)
+  }, NAVIGATION_RECOVERY_MS)
 }
 
 const handleGlobalNavigateFinish = (event: CustomEvent) => {
-  const newUrl = event.detail?.response?.url as string | null
+  clearNavigationRecoveryTimer()
+  const newUrl =
+    (event.detail?.response?.url as string | null) ?? window.location.href
   const { ytData, setUrl, setEnabled } = useWatchLaterStore.getState()
 
   setUrl(newUrl)
@@ -80,8 +104,12 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
   const ytData = useWatchLaterStore((state) => state.ytData)
   const url = useWatchLaterStore((state) => state.url)
   const enabled = useWatchLaterStore((state) => state.enabled)
+  const targetPlaylistId = useWatchLaterStore((state) => state.targetPlaylistId)
   const setYtData = useWatchLaterStore((state) => state.setYtData)
   const setEnabled = useWatchLaterStore((state) => state.setEnabled)
+  const setTargetPlaylistId = useWatchLaterStore(
+    (state) => state.setTargetPlaylistId,
+  )
   const setLatestElementRef = useWatchLaterStore(
     (state) => state.setLatestElementRef,
   )
@@ -228,13 +256,16 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
   const label = labels
     ? {
         [ButtonStatus.Loading]: labels.adding,
-        [ButtonStatus.Success]: labels.added,
+        [ButtonStatus.Success]: labels.remove || labels.added,
         [ButtonStatus.Error]: labels.error,
       }[status] || labels.add
     : undefined
 
   const fetchButtonConfig = async () => {
     const settings = await getSettings()
+    if (settings?.targetPlaylistId) {
+      setTargetPlaylistId(settings.targetPlaylistId)
+    }
     setButtonConfig((previous) =>
       computeButtonConfig(settings, positionContext, previous),
     )
@@ -243,6 +274,9 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
 
   const handleSettingsChanged = (event) => {
     const settings = event.detail as Settings
+    if (settings?.targetPlaylistId !== undefined) {
+      setTargetPlaylistId(settings.targetPlaylistId)
+    }
     setButtonConfig((previous) =>
       computeButtonConfig(settings, positionContext, previous),
     )
@@ -256,14 +290,20 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
     [buttonConfig.position, element, isOverlay],
   )
 
-  const addVideo = async (event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleButtonClick = async (
+    event: React.MouseEvent<HTMLButtonElement>,
+  ) => {
     event.preventDefault()
     event.stopPropagation()
 
-    if (status !== ButtonStatus.Default) return
+    if (!videoId) return
 
     // The status follows from the store (see the sync effect below).
-    if (videoId) addVideoToWatchLater(element, videoId)
+    if (status === ButtonStatus.Default) {
+      addVideoToWatchLater(element, videoId)
+    } else if (status === ButtonStatus.Success) {
+      removeVideoFromWatchLater(videoId)
+    }
   }
 
   const onElementMouseEnter = () => {
@@ -297,6 +337,17 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
   }, [setEnabled])
 
   const init = () => {
+    let initiallyHovered: boolean
+    try {
+      initiallyHovered = element.matches(':hover')
+    } catch {
+      initiallyHovered = false
+    }
+    setIsHovered(initiallyHovered)
+    if (initiallyHovered) {
+      setLatestElementRef(element)
+    }
+
     element.addEventListener('mouseenter', onElementMouseEnter)
     element.addEventListener('mouseleave', onElementMouseLeave)
 
@@ -327,8 +378,8 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
   }, [ytData, setEnabledFromYtData])
 
   const visible = useMemo(
-    () => elementCanAddVideo(element, url, enabled),
-    [element, enabled, url],
+    () => elementCanAddVideo(element, url, enabled, targetPlaylistId),
+    [element, enabled, targetPlaylistId, url],
   )
 
   useEffect(() => {
@@ -337,12 +388,12 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
     // render time; this effect resyncs it with the shared store.
     /* eslint-disable react-hooks/set-state-in-effect */
     if (visible && hasData) {
-      if (isAdded) {
-        setStatus(ButtonStatus.Success)
+      if (isPending) {
+        setStatus(ButtonStatus.Loading)
       } else if (isErrored) {
         setStatus(ButtonStatus.Error)
-      } else if (isPending) {
-        setStatus(ButtonStatus.Loading)
+      } else if (isAdded) {
+        setStatus(ButtonStatus.Success)
       } else {
         setStatus(ButtonStatus.Default)
       }
@@ -393,8 +444,10 @@ const WatchLaterButton = ({ anchor }: { anchor: ButtonAnchor }) => {
       className={buttonClasses}
       aria-label={label}
       title={label}
-      disabled={status !== ButtonStatus.Default}
-      onClick={addVideo}
+      disabled={
+        status !== ButtonStatus.Default && status !== ButtonStatus.Success
+      }
+      onClick={handleButtonClick}
       style={buttonStyle}>
       <WatchLaterIcon status={status} />
     </button>

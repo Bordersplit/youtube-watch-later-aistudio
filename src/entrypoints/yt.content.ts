@@ -56,5 +56,6 @@ export default defineContentScript({
     }
 
     window.addEventListener('yt-navigate-finish', handleNavigateFinish)
+    window.addEventListener('yt-page-data-updated', handleNavigateFinish)
   },
 })

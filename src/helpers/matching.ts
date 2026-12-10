@@ -1,4 +1,10 @@
-import { hasPath, hasSearch, isVideoUrl } from '~/helpers/browser'
+import {
+  DEFAULT_PLAYLIST_ID,
+  hasPath,
+  hasSearch,
+  isVideoUrl,
+  parsePlaylistId,
+} from '~/helpers/browser'
 import { getMobileSuggestedMenuHref } from '~/helpers/extracting'
 
 export const elementIsAnchor = (element: Element) => element.tagName === 'A'
@@ -32,18 +38,20 @@ export const elementIsInMobilePlayerSuggested = (element: Element) =>
 export const elementIsOnVideoDetailPage = (element: Element) =>
   element.id === 'top-level-buttons-computed'
 
-// Videos already in Watch Later (or listed on the playlists feed) must not
-// offer adding, except in the notification drawer.
+// Videos already in the target playlist (or listed on the playlists feed) must
+// not offer adding, except in the notification drawer.
 export const elementCanAddVideo = (
   element: Element,
   url: string | null,
   enabled: boolean,
+  targetPlaylistId: string = DEFAULT_PLAYLIST_ID,
 ) => {
-  const isWL = hasSearch(url, 'list', 'WL')
+  const playlistId = parsePlaylistId(targetPlaylistId)
+  const isTargetPlaylist = hasSearch(url, 'list', playlistId)
   const isPlaylists = hasPath(url, '/feed/playlists')
   const isWatchLaterItem =
-    (elementIsOnVideoDetailPage(element) && isWL) ||
-    (elementIsInPlaylist(element) && (isWL || isPlaylists))
+    (elementIsOnVideoDetailPage(element) && isTargetPlaylist) ||
+    (elementIsInPlaylist(element) && (isTargetPlaylist || isPlaylists))
 
   return enabled && (elementIsInNotification(element) || !isWatchLaterItem)
 }

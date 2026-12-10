@@ -22,6 +22,7 @@ const watchedButtonSettingsKeys = [
   ButtonPositionContext.Endscreen,
   'fullThumbnailTrigger',
   'fullThumbnailModifier',
+  'targetPlaylistId',
 ]
 
 const sendToBackground = async <T>(name: MessageName): Promise<T> => {
@@ -44,6 +45,7 @@ export default defineContentScript({
           add: translate('button.add', language),
           adding: translate('button.adding', language),
           added: translate('button.added', language),
+          remove: translate('button.remove', language),
           error: translate('button.error', language),
         }
       }

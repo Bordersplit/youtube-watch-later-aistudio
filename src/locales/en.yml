@@ -17,6 +17,11 @@ popup:
       title: "Mark notifications as read"
       description: "When enabled, notifications will be marked as read when you add them to Watch Later."
       scope: "This setting only affects the button inside the notification drawer."
+    targetPlaylist:
+      title: "Target playlist"
+      placeholder: "WL"
+      reset: "Reset to Watch Later"
+      description: "Enter a playlist ID or paste a YouTube playlist URL. Defaults to Watch Later (WL)."
     logging:
       title: "Logging"
       description: "When enabled, logs will be shown in the console."
@@ -103,6 +108,7 @@ button:
   add: "Add to Watch Later"
   adding: "Adding to Watch Later..."
   added: "Added to Watch Later"
+  remove: "Remove from Watch Later"
   error: "Could not add to Watch Later"
 
 changelog:

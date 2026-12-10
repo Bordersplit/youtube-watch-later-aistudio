@@ -224,4 +224,32 @@ describe('elementCanAddVideo', () => {
     const el = document.createElement('ytd-notification-renderer')
     expect(elementCanAddVideo(el, WL, true)).toBe(true)
   })
+
+  it('suppresses playlist items and video detail buttons for a custom targetPlaylistId', () => {
+    const playlistItem = document.createElement('ytd-playlist-video-renderer')
+    const customPlaylistUrl = 'https://www.youtube.com/playlist?list=PLcustom'
+    expect(
+      elementCanAddVideo(playlistItem, customPlaylistUrl, true, 'PLcustom'),
+    ).toBe(false)
+    expect(elementCanAddVideo(playlistItem, WL, true, 'PLcustom')).toBe(true)
+
+    const detailButtons = document.createElement('div')
+    detailButtons.id = 'top-level-buttons-computed'
+    expect(
+      elementCanAddVideo(
+        detailButtons,
+        'https://www.youtube.com/watch?v=a&list=PLcustom',
+        true,
+        'PLcustom',
+      ),
+    ).toBe(false)
+    expect(
+      elementCanAddVideo(
+        detailButtons,
+        'https://www.youtube.com/watch?v=a&list=WL',
+        true,
+        'PLcustom',
+      ),
+    ).toBe(true)
+  })
 })

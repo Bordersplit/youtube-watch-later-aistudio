@@ -1,3 +1,4 @@
+import { parsePlaylistId } from '~/helpers/browser'
 import { sendToBackgroundViaRelay } from '~/helpers/messaging'
 import type { ButtonLabels, Settings } from '~/interfaces'
 
@@ -37,4 +38,12 @@ export const markNotificationsAsRead = async (): Promise<boolean> => {
   })
 
   return settings.markNotificationsAsRead
+}
+
+export const getTargetPlaylistId = async (): Promise<string> => {
+  const settings: Settings = await sendToBackgroundViaRelay<Settings>({
+    name: 'settings',
+  })
+
+  return parsePlaylistId(settings?.targetPlaylistId)
 }

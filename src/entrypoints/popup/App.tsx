@@ -4,7 +4,11 @@ import ButtonPositionSettings from '~/components/ButtonPositionSettings'
 import Dropdown from '~/components/Dropdown'
 import ExtensionFooter from '~/components/ExtensionFooter'
 import ExtensionHeader from '~/components/ExtensionHeader'
-import { openTab } from '~/helpers/browser'
+import {
+  DEFAULT_PLAYLIST_ID,
+  openTab,
+  parsePlaylistId,
+} from '~/helpers/browser'
 import {
   DEFAULT_LANGUAGE,
   isLanguage,
@@ -60,6 +64,17 @@ const Popup = () => {
     'buttonOpacity',
     ButtonOpacity.Full,
   )
+  const [targetPlaylistId, setTargetPlaylistId] = useStorage<string>(
+    'targetPlaylistId',
+    DEFAULT_PLAYLIST_ID,
+  )
+  const [playlistDraft, setPlaylistDraft] = useState<string | null>(null)
+
+  const commitPlaylistInput = (rawValue: string) => {
+    const parsed = parsePlaylistId(rawValue)
+    setPlaylistDraft(null)
+    setTargetPlaylistId(parsed)
+  }
 
   if (view === 'positions') {
     return (
@@ -113,6 +128,44 @@ const Popup = () => {
 
           <p className="instruction spacing">
             {t('popup.general.markRead.scope')}
+          </p>
+        </div>
+
+        <div className="setting">
+          <h3 className="title">{t('popup.general.targetPlaylist.title')}</h3>
+
+          <input
+            type="text"
+            className="text-input"
+            aria-label={t('popup.general.targetPlaylist.title')}
+            placeholder={t('popup.general.targetPlaylist.placeholder')}
+            value={playlistDraft ?? targetPlaylistId}
+            onChange={(event) => {
+              const nextValue = event.target.value
+              setPlaylistDraft(nextValue)
+              setTargetPlaylistId(parsePlaylistId(nextValue))
+            }}
+            onBlur={(event) => commitPlaylistInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                commitPlaylistInput((event.target as HTMLInputElement).value)
+              }
+            }}
+          />
+
+          {parsePlaylistId(targetPlaylistId) !== DEFAULT_PLAYLIST_ID && (
+            <button
+              type="button"
+              className="button spacing"
+              onClick={() => commitPlaylistInput(DEFAULT_PLAYLIST_ID)}>
+              <span className="status">
+                {t('popup.general.targetPlaylist.reset')}
+              </span>
+            </button>
+          )}
+
+          <p className="instruction spacing">
+            {t('popup.general.targetPlaylist.description')}
           </p>
         </div>
 

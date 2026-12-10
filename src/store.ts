@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import { DEFAULT_PLAYLIST_ID, parsePlaylistId } from '~/helpers/browser'
 import type { YTData } from '~/interfaces'
 import { ThumbnailModifier } from '~/types'
 
@@ -12,6 +13,7 @@ interface WatchLaterState {
   ytData: YTData | null
   url: string | null
   enabled: boolean
+  targetPlaylistId: string
   latestElementRef: HTMLElement | null
   hoveredCard: Element | null
   videoPreviewIsHovered: boolean
@@ -23,6 +25,7 @@ interface WatchLaterState {
   setYtData: (ytData: YTData) => void
   setUrl: (url: string) => void
   setEnabled: (enabled: boolean) => void
+  setTargetPlaylistId: (playlistId: string) => void
   setLatestElementRef: (el: HTMLElement) => void
   setHoveredCard: (card: Element | null) => void
   setVideoPreviewIsHovered: (hovered: boolean) => void
@@ -30,6 +33,7 @@ interface WatchLaterState {
   setModifierHeld: (held: boolean) => void
   markVideoAsPending: (videoId: string) => void
   markVideoAsAdded: (videoId: string) => void
+  markVideoAsRemoved: (videoId: string) => void
   markVideoAsErrored: (videoId: string) => void
   clearVideoError: (videoId: string) => void
 }
@@ -38,6 +42,7 @@ export const useWatchLaterStore = create<WatchLaterState>((set) => ({
   ytData: null,
   url: null,
   enabled: false,
+  targetPlaylistId: DEFAULT_PLAYLIST_ID,
   latestElementRef: null,
   hoveredCard: null,
   videoPreviewIsHovered: false,
@@ -49,6 +54,8 @@ export const useWatchLaterStore = create<WatchLaterState>((set) => ({
   setYtData: (ytData: YTData) => set({ ytData }),
   setUrl: (url: string) => set({ url }),
   setEnabled: (enabled: boolean) => set({ enabled }),
+  setTargetPlaylistId: (playlistId: string) =>
+    set({ targetPlaylistId: parsePlaylistId(playlistId) }),
   setLatestElementRef: (el: HTMLElement) => set({ latestElementRef: el }),
   setHoveredCard: (hoveredCard: Element | null) => set({ hoveredCard }),
   setVideoPreviewIsHovered: (hovered: boolean) =>
@@ -56,7 +63,7 @@ export const useWatchLaterStore = create<WatchLaterState>((set) => ({
   setThumbnailTrigger: (thumbnailTrigger: ThumbnailTriggerSettings) =>
     set({ thumbnailTrigger }),
   setModifierHeld: (modifierHeld: boolean) => set({ modifierHeld }),
-  // These three keep a video's in-flight/added/errored status keyed by id
+  // These keep a video's in-flight/added/errored status keyed by id
   // (not tied to a specific button component instance) so that a button
   // torn down and remounted mid-request or mid-error-display picks its
   // status back up instead of losing it, the same way `addedVideoIds`
@@ -71,6 +78,16 @@ export const useWatchLaterStore = create<WatchLaterState>((set) => ({
     set((state) => {
       const addedVideoIds = new Set(state.addedVideoIds)
       addedVideoIds.add(videoId)
+      const pendingVideoIds = new Set(state.pendingVideoIds)
+      pendingVideoIds.delete(videoId)
+      const erroredVideoIds = new Set(state.erroredVideoIds)
+      erroredVideoIds.delete(videoId)
+      return { addedVideoIds, pendingVideoIds, erroredVideoIds }
+    }),
+  markVideoAsRemoved: (videoId: string) =>
+    set((state) => {
+      const addedVideoIds = new Set(state.addedVideoIds)
+      addedVideoIds.delete(videoId)
       const pendingVideoIds = new Set(state.pendingVideoIds)
       pendingVideoIds.delete(videoId)
       const erroredVideoIds = new Set(state.erroredVideoIds)

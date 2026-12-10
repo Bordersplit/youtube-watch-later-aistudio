@@ -82,7 +82,14 @@ const closestCard = (target: Element) => {
 
 export const resolveTriggerTarget = (event: MouseEvent) => {
   const state = useWatchLaterStore.getState()
-  const { thumbnailTrigger, ytData, enabled, url, latestElementRef } = state
+  const {
+    thumbnailTrigger,
+    ytData,
+    enabled,
+    url,
+    targetPlaylistId,
+    latestElementRef,
+  } = state
   const { target } = event
 
   if (!thumbnailTrigger.enabled || !ytData) return null
@@ -106,7 +113,7 @@ export const resolveTriggerTarget = (event: MouseEvent) => {
   }
 
   if (!card || !elementNeedsButton(card)) return null
-  if (!elementCanAddVideo(card, url, enabled)) return null
+  if (!elementCanAddVideo(card, url, enabled, targetPlaylistId)) return null
 
   const videoId = getVideoId(card)
 
@@ -126,6 +133,9 @@ export const watchThumbnailTrigger = () => {
 
     settled = true
     store.getState().setThumbnailTrigger(toTriggerSettings(settings))
+    if (settings?.targetPlaylistId !== undefined) {
+      store.getState().setTargetPlaylistId(settings.targetPlaylistId)
+    }
     store.getState().setModifierHeld(false)
   }
 
